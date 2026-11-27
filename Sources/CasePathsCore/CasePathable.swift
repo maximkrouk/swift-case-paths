@@ -72,13 +72,14 @@ extension Case {
     dynamicMember keyPath: KeyPath<Value.AllCasePaths, AnyCasePath<Value, AppendedValue>>
   ) -> Case<AppendedValue>
   where Value: CasePathable {
-    let keyPath = keyPath.unsafeSendable()
+    // Resolved once, when the path is composed, rather than on every embed and extract.
+    let appended = Value.allCasePaths[keyPath: keyPath]
     return Case<AppendedValue>(
       embed: {
-        _embed(Value.allCasePaths[keyPath: keyPath].embed($0))
+        _embed(appended.embed($0))
       },
       extract: {
-        _extract(from: $0).flatMap(Value.allCasePaths[keyPath: keyPath].extract)
+        _extract(from: $0).flatMap(appended.extract)
       }
     )
   }
@@ -523,15 +524,14 @@ extension AnyCasePath where Value: CasePathable {
   public subscript<AppendedValue>(
     dynamicMember keyPath: KeyPath<Value.AllCasePaths, AnyCasePath<Value, AppendedValue>>
   ) -> AnyCasePath<Root, AppendedValue> {
-    let keyPath = keyPath.unsafeSendable()
+    // Resolved once, when the path is composed, rather than on every embed and extract.
+    let appended = Value.allCasePaths[keyPath: keyPath]
     return AnyCasePath<Root, AppendedValue>(
       embed: {
-        embed(Value.allCasePaths[keyPath: keyPath].embed($0))
+        embed(appended.embed($0))
       },
       extract: {
-        extract(from: $0).flatMap(
-          Value.allCasePaths[keyPath: keyPath].extract(from:)
-        )
+        extract(from: $0).flatMap(appended.extract(from:))
       }
     )
   }
